@@ -5,7 +5,9 @@ package myka;
  * Er liest den Quelltext Zeichen für Zeichen (als endlicher Automat) und
  * erzeugt daraus eine Liste von Token.
  *
- * Alles, was mit "TODO" markiert ist, ergänzt du. Der Rest ist fertig.
+ * Alles, was mit "TODO" markiert ist, ergänzt du. Die TODOs sind in derselben
+ * Reihenfolge nummeriert wie die Schritte in Aufgabe 3 des Arbeitsblatts.
+ * Der Rest ist fertig.
  *
  * Diese Klasse ist statisch: Es wird nie ein Lexer-Objekt erzeugt.
  */
@@ -46,9 +48,9 @@ public class Lexer {
 	//   Lege dann das Attribut  private static int zustand  an.
 	//   Als Startwert dient der Zustand "zwischen zwei Wörtern".
 
-	// TODO 2 - Zwischenspeicher (Aufgabe 3.4)
+	// TODO 2 - Zwischenspeicher (Aufgabe 3.3)
 	//   Lege ein String-Attribut  terminalstring  an. Es sammelt die Buchstaben bzw. Ziffern
-	//   des Wortes oder der Zahl, die gerade gelesen wird.
+	//   des Wortes oder der Zahl, die gerade gelesen wird. Zurückgesetzt wird es in TODO 5.
 	//   ★ Zusatz 1: Lege auch  startZeile  und  startSpalte  an (Beginn des Wortes im Quelltext).
 
 	private Lexer() { // es wird kein Lexer-Objekt erzeugt - statische Klasse
@@ -74,6 +76,35 @@ public class Lexer {
 		}
 	}
 
+	// TODO 3 - in die Fehlersenke wechseln (Aufgabe 3.4)
+	//   Schreibe eine kleine Hilfsmethode  private static void fehler(int code),
+	//   die den Fehlercode in status einträgt und in die Fehlersenke wechselt.
+	//   (Die Fehlermeldung selbst liefert getStatusText(), siehe unten.)
+
+	/**
+	 * Der Lexer als Automat: verarbeitet EIN Zeichen und wechselt dabei den
+	 * Zustand.
+	 *
+	 * @param c das Zeichen
+	 * @return true, wenn jetzt ein Token entstehen muss (also wenn ein Wort oder
+	 *         eine Zahl zu Ende ist), sonst false
+	 */
+	private static boolean lexstep(char c) {
+		// TODO 4 - die Zustandsübergänge (Aufgabe 3.5)
+		//   Schreibe ein  switch (zustand)  mit einem  case  für jeden Zustand.
+		//   Dein Automat aus Aufgabe 2 ist der Bauplan. In jedem Fall gilt:
+		//     - Beginnt ein Wort oder eine Zahl: terminalstring = "" + c;
+		//     - Läuft ein Wort oder eine Zahl weiter: terminalstring += c;
+		//     - Ist ein Wort oder eine Zahl zu Ende (Trennzeichen): Zustand wechseln und true zurückgeben.
+		//     - Unzulässiger Übergang: fehler(...) aus TODO 3 mit dem passenden Fehlercode aufrufen
+		//       (ERR_charunknown, ERR_number_in_word, ERR_char_in_number).
+		//   Benutze die fertigen Methoden isZiffer, isAlpha und isTrenner.
+		//   Kommentare stehen in { } und erzeugen keine Token.
+		//   ★ Zusatz 1: Beginnt ein Wort bzw. eine Zahl, merke dir die Stelle:
+		//      startZeile = aktzeile;  startSpalte = pos - zeilenpos;
+		return false; // TODO: ersetzen
+	}
+
 	/**
 	 * Zerlegt den Quelltext in eine Liste von Token.
 	 *
@@ -90,7 +121,7 @@ public class Lexer {
 		nextTokenBez = false;
 		bezeichner = new List<String>();
 
-		// TODO 3 - die Hauptschleife (Aufgabe 3.3 bis 3.6)
+		// TODO 5 - die Hauptschleife (Aufgabe 3.6)
 		//   a) Lege eine leere Tokenliste an:  List<Token> tokenliste = new List<Token>();
 		//   b) Setze zustand auf den Startzustand und terminalstring auf "".
 		//   c) Das letzte Token entsteht erst, wenn ein Trennzeichen folgt.
@@ -118,35 +149,6 @@ public class Lexer {
 			aktzeile++;
 			zeilenpos = pos; // pos zeigt schon hinter das '\n': hier beginnt die nächste Zeile
 		}
-	}
-
-	// TODO 4 - Fehler melden (Aufgabe 3.6)
-	//   Schreibe eine kleine Hilfsmethode  private static void fehler(int code),
-	//   die den Fehlercode in status einträgt und in die Fehlersenke wechselt.
-	//   (Die Fehlermeldung selbst liefert getStatusText(), siehe unten.)
-
-	/**
-	 * Der Lexer als Automat: verarbeitet EIN Zeichen und wechselt dabei den
-	 * Zustand.
-	 *
-	 * @param c das Zeichen
-	 * @return true, wenn jetzt ein Token entstehen muss (also wenn ein Wort oder
-	 *         eine Zahl zu Ende ist), sonst false
-	 */
-	private static boolean lexstep(char c) {
-		// TODO 5 - die Zustandsübergänge (Aufgabe 3.5)
-		//   Schreibe ein  switch (zustand)  mit einem  case  für jeden Zustand.
-		//   Dein Automat aus Aufgabe 2 ist der Bauplan. In jedem Fall gilt:
-		//     - Beginnt ein Wort oder eine Zahl: terminalstring = "" + c;
-		//     - Läuft ein Wort oder eine Zahl weiter: terminalstring += c;
-		//     - Ist ein Wort oder eine Zahl zu Ende (Trennzeichen): Zustand wechseln und true zurückgeben.
-		//     - Unzulässiger Übergang: fehler(...) mit dem passenden Fehlercode aufrufen
-		//       (ERR_charunknown, ERR_number_in_word, ERR_char_in_number).
-		//   Benutze die fertigen Methoden isZiffer, isAlpha und isTrenner.
-		//   Kommentare stehen in { } und erzeugen keine Token.
-		//   ★ Zusatz 1: Beginnt ein Wort bzw. eine Zahl, merke dir die Stelle:
-		//      startZeile = aktzeile;  startSpalte = pos - zeilenpos;
-		return false; // TODO: ersetzen
 	}
 
 	/**

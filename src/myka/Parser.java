@@ -6,7 +6,9 @@ package myka;
  * Kellerautomat (Zustand + Keller) aufgebaut; die Zustandsübergänge werden mit
  * switch-case umgesetzt.
  *
- * Alles, was mit "TODO" markiert ist, ergänzt du. Der Rest ist fertig.
+ * Alles, was mit "TODO" markiert ist, ergänzt du. Die TODOs sind in derselben
+ * Reihenfolge nummeriert wie die Schritte in Aufgabe 5 des Arbeitsblatts.
+ * Der Rest ist fertig.
  *
  * Diese Klasse ist statisch: Es wird nie ein Parser-Objekt erzeugt.
  */
@@ -32,6 +34,12 @@ public class Parser {
 	private static final int Z_Sink = 7; // Fehlersenke
 
 	private Parser() { // es wird kein Parser-Objekt erzeugt - statische Klasse
+	}
+
+	/** setzt den Fehlertext und liefert den Folgezustand Fehlersenke */
+	private static int fehler(String text, Token t) {
+		fehlertext = text + ": " + t;
+		return Z_Sink;
 	}
 
 	/**
@@ -131,12 +139,6 @@ public class Parser {
 		default:
 			return true; // Keller leer (nur #)
 		}
-	}
-
-	/** setzt den Fehlertext und liefert den Folgezustand Fehlersenke */
-	private static int fehler(String text, Token t) {
-		fehlertext = text + ": " + t;
-		return Z_Sink;
 	}
 
 	/** Fertig: Ist t ein Steuerwort mit genau diesem Wert? */

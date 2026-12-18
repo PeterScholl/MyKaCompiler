@@ -7,59 +7,81 @@ import java.util.HashMap;
  * Das Tokenarray, das vom Parser geprüft wurde, wird hier ausgeführt und steuert
  * den Roboter.
  *
- * Alles, was mit "TODO" markiert ist, ergänzt du: Lies zu jeder Methode zuerst
- * den Kommentar. Der Rest ist fertig.
+ * Alles, was mit "TODO" markiert ist, ergänzt du. Die TODOs sind in derselben
+ * Reihenfolge nummeriert wie die Schritte in Aufgabe 6 des Arbeitsblatts.
+ * Der Rest ist fertig: Lies ihn trotzdem, vor allem execute() und executeToken().
  *
  * Diese Klasse ist statisch: Es wird nie ein Interpreter-Objekt erzeugt.
  *
- * So sprichst du mit dem Roboter: Befehle UND Bedingungen werden mit derselben
- * Zeile an den Controller geschickt:
- *
- *     controller.execute(MyKaController.RBefehl, new String[] { token.getWert() });
- *
- * Ein Befehl (z. B. Schritt) lässt den Roboter etwas tun. Bei einer Bedingung
- * (z. B. IstWand) schreibt der Controller die Antwort in das Attribut result.
- *
- * Die wichtigste Spielregel: curpos ist die Position im Tokenarray. Die Methoden
- * bed(), loop() und anweisung() lassen curpos auf dem LETZTEN Token ihrer
- * Struktur stehen (endewenn, endewiederhole bzw. endeAnweisung). Erst
- * executeToken() zählt danach um 1 weiter.
+ * DIE WICHTIGSTE SPIELREGEL
+ * curpos zeigt immer auf das Token, das gerade bearbeitet wird.
+ * - executeToken() bearbeitet das Token an curpos und zählt erst GANZ AM ENDE
+ *   curpos um 1 weiter.
+ * - Trifft executeToken() auf "wiederhole" bzw. "wenn", ruft es loop() bzw.
+ *   bed() auf. Diese Methoden bearbeiten die ganze Struktur und lassen curpos
+ *   am Ende auf ihrem LETZTEN Token stehen (endewiederhole bzw. endewenn).
+ *   Dann kehren sie zu dem executeToken()-Aufruf zurück, der sie gestartet
+ *   hat. Erst jetzt führt dieser Aufruf seine letzte Zeile aus: curpos++.
+ *   Genau dieses curpos++ springt über das Endwort hinweg.
+ * - Bei einer eigenen Anweisung ist es ähnlich: anweisung() lässt curpos auf
+ *   "endeAnweisung" stehen. executeToken() setzt curpos danach zurück auf den
+ *   Namen, mit dem die Anweisung aufgerufen wurde, und sein curpos++ springt
+ *   über diesen Namen.
+ * - Ein Endwort wird deshalb NIE an executeToken() übergeben: Die Methode, die
+ *   den Block ausführt, prüft vor jedem Token mit istAktuell(...), ob sie schon
+ *   am Endwort angekommen ist, und hört dann auf.
  */
 public class Interpreter {
-	// Die Schachtelungstiefe ist eigentlich nicht erforderlich, solange die Sprache keine
-	// rekursiven Aufrufe verbietet. Sie bricht aber endlose Rekursion ab (Anweisung A A endeAnweisung).
-	private static final int MAX_REK_DEPTH = 200; // Maximale Schachtelungstiefe
-	private static int depth = 0; // aktuelle Schachtelungstiefe
-	private static final boolean debug = false; // debug-Ausgaben ein- und ausschalten
-	private static MyKaController controller = null;
-	private static int curpos = 0; // aktuelle Position in der Tokenliste
-	private static Token[] tokenliste = null; // Attributspeicher für die Tokenliste
-	private static boolean fail = false; // Wenn ein Fehler eingetreten ist - bricht die Bearbeitung ab
-	private static boolean result = true; // Ergebnis von Bedingungsanfragen - der Controller
-											// schreibt nach der Anfrage das Ergebnis in dieses Attribut
+
+	// ===== Attribute (fertig) ============================================
+
+	/** das Programm: alle Token, die der Parser geprüft hat */
+	private static Token[] tokenliste = null;
+
+	/**
+	 * Index des Tokens in tokenliste, das gerade bearbeitet wird.
+	 * tokenliste[curpos] ist also das aktuelle Token. Siehe Spielregel oben.
+	 */
+	private static int curpos = 0;
+
+	/** true, sobald ein Fehler aufgetreten ist oder der Benutzer abbricht: Dann wird nichts mehr ausgeführt. */
+	private static boolean fail = false;
+
+	/** Antwort des Roboters auf die letzte Bedingung. Du liest sie über bedingungPruefen(...). */
+	private static boolean result = true;
+
+	/** Name einer eigenen Anweisung -> Index des ersten Tokens ihres Rumpfes */
+	private static HashMap<String, Integer> sprungmarken = new HashMap<String, Integer>();
+
+	/** aktuelle Schachtelungstiefe; bricht endlose Rekursion ab (Anweisung A A endeAnweisung A) */
+	private static int depth = 0;
+	private static final int MAX_REK_DEPTH = 200; // maximale Schachtelungstiefe
+
+	private static MyKaController controller = null; // die Verbindung zum Roboter
 	private static int waitms = 20; // Wartezeit nach jedem Befehl - damit man die Ausführung sehen kann
-	private static HashMap<String, Integer> sprungmarken = new HashMap<String, Integer>(); // Name einer eigenen
-																							// Anweisung -> Position
-																							// ihres ersten Tokens
+	private static final boolean debug = false; // debug-Ausgaben ein- und ausschalten
 
 	private Interpreter() { // kein Objekt wird erzeugt - statische Klasse
 	}
 
+	// ===== Start und einzelnes Token (fertig) ============================
+
 	/**
-	 * Diese Methode startet die Ausführung der Tokenliste und setzt ggf. die
-	 * (statischen) Attribute der Klasse auf die Ausgangswerte
+	 * Startet die Ausführung (fertig). Setzt alle Attribute auf ihre
+	 * Ausgangswerte und führt dann ein Token nach dem anderen aus, bis das Ende
+	 * des Programms erreicht ist oder ein Fehler auftritt.
 	 *
-	 * @param tokenliste - abzuarbeitende Tokenliste (hoffentlich vom Parser geprüft)
+	 * @param tokenliste - abzuarbeitende Tokenliste (vom Parser geprüft)
 	 */
 	public static void execute(Token[] tokenliste) {
 		fail = false; // noch kein Fehler
 		depth = 0; // Schachtelungstiefe auf 0 setzen
-		curpos = 0; // Startposition der Tokenliste
+		curpos = 0; // beim ersten Token beginnen
 		controller = MyKaController.getController(); // zum Aufruf von Befehlen und Abfrage von Bedingungen
 		Interpreter.tokenliste = tokenliste; // übergebene Tokenliste im Attribut speichern
 		sprungmarken.clear(); // alte Sprungmarken löschen
 		while (curpos < tokenliste.length && !fail) { // solange kein Fehler und nicht am Ende
-			executeToken(); // aktuelles Token ausführen
+			executeToken(); // aktuelles Token ausführen - danach steht curpos auf dem nächsten
 		}
 		if (fail) {
 			System.err.println("Fehler in der Ausführung!!! pos: " + curpos + " Token: "
@@ -68,81 +90,130 @@ public class Interpreter {
 	}
 
 	/**
-	 * Führt das aktuelle Token (an curpos) aus. Gehört es zu einer Schleife oder
-	 * Bedingung, wird die entsprechende Methode aufgerufen (die ggf. rekursiv
-	 * wieder executeToken() benutzt). Anschließend wird zum nächsten Token
-	 * gesprungen.
+	 * Führt das Token an curpos aus (fertig) und setzt curpos danach auf das
+	 * nächste Token.
+	 *
+	 * - Befehl (Schritt, ...): an den Roboter schicken.
+	 * - Aufruf einer eigenen Anweisung: zum Rumpf springen, anweisung() ausführen
+	 *   und zurückspringen.
+	 * - "wiederhole" bzw. "wenn": curpos auf das Token DAHINTER setzen und loop()
+	 *   bzw. bed() die ganze Struktur ausführen lassen. Wenn sie zurückkehren,
+	 *   steht curpos auf "endewiederhole" bzw. "endewenn".
+	 * - "Anweisung" (Definition): Namen und Position merken und den Rumpf
+	 *   überspringen, bis curpos auf "endeAnweisung" steht.
+	 *
+	 * Zum Schluss curpos++. Bei einem Befehl geht es so zum nächsten Token.
+	 * Hat dieser Aufruf loop() oder bed() gestartet, kommt er erst hier an, wenn
+	 * die ganze Struktur fertig ist: curpos steht dann auf ihrem Endwort, und
+	 * dieses curpos++ springt darüber. Nach dem Aufruf einer eigenen Anweisung
+	 * springt es über den Namen, nach einer Definition über "endeAnweisung".
+	 * Weil das immer hier geschieht, muss sich keine andere Methode darum kümmern.
 	 */
 	private static void executeToken() {
 		if (fail)
 			return; // Wenn Fehlerzustand - keine weitere Ausführung
 		Token akt = tokenliste[curpos]; // aktuelles Token in Zwischenspeicher
-		debug("ExecToken (Tiefe:" + depth + "): " + akt); // für debug-Ausgaben
-		if (akt.getTyp() == Token.T_Move) { // ein ausführbares Token
-			controller.execute(MyKaController.RBefehl, new String[] { akt.getWert() });
-			warten(); // nach jeder Aktion kurz warten
-		} else if (akt.getTyp() == Token.T_Bez) { // eigene Anweisung ausführen
+		debug("curpos=" + curpos + " Tiefe=" + depth + ": " + akt.getWert()); // für debug-Ausgaben
+		if (akt.getTyp() == Token.T_Move) { // ein Befehl für den Roboter
+			befehlAusfuehren(akt);
+		} else if (akt.getTyp() == Token.T_Bez) { // Aufruf einer eigenen Anweisung
 			int pos = curpos; // Position merken
 			Integer t = sprungmarken.get(akt.getWert());
 			if (t == null) {
 				fehler("Bezeichner existiert nicht!");
 			} else {
-				curpos = t;
+				curpos = t; // zum Rumpf springen
 				anweisung();
 				curpos = pos; // und an alter Stelle weitermachen
 			}
-		} else if (akt.getTyp() == Token.T_Cont) { // Steuerungstoken verarbeiten
+		} else if (akt.getTyp() == Token.T_Cont) { // Steuerwort
 			if (akt.getWert().equals("wiederhole")) {
-				curpos++;
+				curpos++; // auf die Zahl bzw. auf "solange"
 				loop();
 			} else if (akt.getWert().equals("wenn")) {
-				curpos++;
+				curpos++; // auf die Bedingung
 				bed();
 			} else if (akt.getWert().equals("Anweisung")) {
-				curpos++;
-				// Sprungmarke anlegen
-				sprungmarken.put(tokenliste[curpos].getWert(), curpos + 1);
-				vorlaufPassendes("endeAnweisung");
-			} else { // unmöglich
+				curpos++; // auf den Namen
+				sprungmarken.put(tokenliste[curpos].getWert(), curpos + 1); // Rumpf beginnt hinter dem Namen
+				vorlaufPassendes("endeAnweisung"); // Rumpf jetzt nicht ausführen, nur überspringen
+			} else { // unmöglich nach dem Parser
 				fehler("Fehler - Ausführen einer nicht ausführbaren Kontrollstruktur");
 			}
-		} else { // unmöglich
+		} else { // unmöglich nach dem Parser
 			fehler("Fehler - Ausführen eines nicht ausführbaren Tokens!!");
 		}
-		curpos++;
+		curpos++; // zum nächsten Token (siehe Spielregel)
 	}
 
+	// ===== Dein Teil: Schleifen, Verzweigungen, eigene Anweisungen =======
+
 	/**
-	 * Diese Methode wird aufgerufen, sobald ein Token "wenn" erreicht wurde (curpos
-	 * steht auf der Bedingung). Hier wird die Bedingung geprüft und der passende
-	 * Teil ausgeführt. Danach steht curpos auf "endewenn".
+	 * Führt eine Schleife aus. Wird von executeToken() aufgerufen, wenn es auf
+	 * "wiederhole" trifft. Beim Aufruf steht curpos auf dem Token NACH
+	 * "wiederhole", also auf der Zahl bzw. auf "solange". Wenn die Methode fertig
+	 * ist, muss curpos auf "endewiederhole" stehen. Über dieses Endwort springt
+	 * danach das curpos++ des executeToken()-Aufrufs, der loop() gestartet hat.
 	 */
-	private static void bed() {
-		depth++; // Schachtelungstiefe um eins erhöhen
+	private static void loop() {
+		depth++; // Schachtelungstiefe um eins erhöhen und prüfen
 		if (depth > MAX_REK_DEPTH)
 			fehler("Maximale Rekursionstiefe erreicht!");
 		if (fail)
 			return;
-		// Bedingung prüfen
-		controller.execute(MyKaController.RBefehl, new String[] { tokenliste[curpos].getWert() });
-		debug("Bedingung " + tokenliste[curpos].getWert() + " ist " + result);
-		if (result) { // Bedingung ist wahr
-			curpos += 2; // hinter das dann springen
-			Token akt = tokenliste[curpos];
-			// solange das Ende des Bedingungsblocks nicht erreicht ist...
-			while (!akt.getWert().equals("endewenn") && !akt.getWert().equals("sonst") && !fail) {
-				executeToken(); // ausführen
-				akt = tokenliste[curpos]; // akt auf neues Token nach Ausführung setzen
+		int pos = curpos; // Position der Zahl bzw. von "solange" merken
+		if (tokenliste[pos].getTyp() == Token.T_Zahl) { // wiederhole <Zahl> mal
+			int anz = tokenliste[pos].getValue(); // Anzahl der Durchläufe
+			for (int i = 0; i < anz; i++) {
+				curpos = pos + 2; // auf das erste Token hinter "mal"
+				while (!istAktuell("endewiederhole") && !fail) {
+					executeToken();
+				}
 			}
-			// Wenn es einen sonst-Block gibt - diesen überspringen
-			if (akt.getWert().equals("sonst"))
+			if (anz <= 0) { // Schleife wird nie ausgeführt: bis zum passenden Ende springen
+				curpos = pos + 1; // auf "mal"
+				vorlaufPassendes("endewiederhole");
+			}
+		} else { // wiederhole solange <Bedingung>
+			curpos = pos + 1; // auf die Bedingung
+			while (!fail && bedingungPruefen(tokenliste[curpos])) {
+				curpos++; // erstes Token hinter der Bedingung
+				while (!istAktuell("endewiederhole") && !fail) {
+					executeToken();
+				}
+				curpos = pos + 1; // wieder auf die Bedingung
+			}
+			// Bedingung trifft nicht mehr zu, curpos steht noch auf der Bedingung
+			vorlaufPassendes("endewiederhole");
+		}
+		depth--; // Schachtelungstiefe zurücksetzen
+	}
+
+	/**
+	 * Führt eine Verzweigung aus. Wird von executeToken() aufgerufen, wenn es auf
+	 * "wenn" trifft. Beim Aufruf steht curpos auf der Bedingung. Wenn die Methode
+	 * fertig ist, muss curpos auf "endewenn" stehen. Über dieses Endwort springt
+	 * danach das curpos++ des executeToken()-Aufrufs, der bed() gestartet hat.
+	 */
+	private static void bed() {
+		depth++; // Schachtelungstiefe um eins erhöhen und prüfen
+		if (depth > MAX_REK_DEPTH)
+			fehler("Maximale Rekursionstiefe erreicht!");
+		if (fail)
+			return;
+		if (bedingungPruefen(tokenliste[curpos])) { // Bedingung ist wahr: dann-Teil
+			curpos += 2; // über Bedingung und "dann" hinweg
+			while (!istAktuell("sonst") && !istAktuell("endewenn") && !fail) {
+				executeToken();
+			}
+			if (istAktuell("sonst")) { // sonst-Teil überspringen
 				vorlaufPassendes("endewenn");
-		} else { // Bedingung ist falsch
-			// dann-Teil überspringen
+			}
+		} else { // Bedingung ist falsch: dann-Teil überspringen
 			vorlaufPassendes("sonst", "endewenn");
-			if (tokenliste[curpos].getWert().equals("sonst")) { // ausführen
-				curpos++; // hinter das sonst springen
-				while (!tokenliste[curpos].getWert().equals("endewenn") && !fail) {
+			if (istAktuell("sonst")) { // sonst-Teil ausführen
+				curpos++; // hinter das "sonst"
+				while (!istAktuell("endewenn") && !fail) {
 					executeToken();
 				}
 			}
@@ -151,56 +222,11 @@ public class Interpreter {
 	}
 
 	/**
-	 * Diese Methode wird aufgerufen, sobald ein Token "wiederhole" erreicht wurde
-	 * (curpos steht auf der Zahl bzw. auf "solange"). Sie erkennt die Art der
-	 * Schleife und arbeitet den Inhalt entsprechend oft ab. Danach steht curpos auf
-	 * "endewiederhole".
-	 */
-	private static void loop() {
-		depth++; // Schachtelungstiefe um eins erhöhen und prüfen
-		if (depth > MAX_REK_DEPTH)
-			fehler("Maximale Rekursionstiefe erreicht!");
-		if (fail)
-			return;
-		int pos = curpos; // aktuelle Position für Loop speichern
-		// Typ der Schleife bestimmen
-		Token akt = tokenliste[curpos];
-		if (akt.getTyp() == Token.T_Zahl) { // Schleifentyp n-mal
-			int anz = akt.getValue(); // Anzahl der Durchläufe
-			for (int i = 0; i < anz; i++) {
-				curpos = pos + 2; // hinter das Token "mal" springen und ausführen
-				while (!tokenliste[curpos].getWert().equals("endewiederhole") && !fail) {
-					executeToken();
-				}
-			}
-			if (anz <= 0) { // Schleife wird nie ausgeführt: bis zum passenden Ende springen
-				curpos = pos + 1;
-				vorlaufPassendes("endewiederhole");
-			}
-		} else if (akt.getWert().equals("solange")) { // Schleifentyp solange
-			curpos = pos + 1; // zur Bedingung springen und überprüfen
-			controller.execute(MyKaController.RBefehl, new String[] { tokenliste[curpos].getWert() });
-			while (result && !fail) { // Bedingung trifft zu
-				curpos++; // erstes ausführbares Token nach der Bedingung
-				// Schleifenblock ausführen
-				while (!tokenliste[curpos].getWert().equals("endewiederhole") && !fail) {
-					executeToken();
-				}
-				curpos = pos + 1; // wieder zur Bedingung springen und erneut überprüfen
-				controller.execute(MyKaController.RBefehl, new String[] { tokenliste[curpos].getWert() });
-			}
-			// Bedingung trifft nicht mehr zu, aber curpos steht noch am Anfang der Schleife
-			vorlaufPassendes("endewiederhole");
-		} else { // unmöglich
-			fehler("Schleife falsch!!! - eigentlich unmöglich nach dem Parsing");
-		}
-		depth--; // Schachtelungstiefe zurücksetzen
-	}
-
-	/**
-	 * Diese Methode wird aufgerufen, sobald eine eigene Anweisung gestartet wird
-	 * (curpos steht auf dem ersten Token ihres Rumpfes). Sie arbeitet den Rumpf bis
-	 * "endeAnweisung" ab. Danach steht curpos auf "endeAnweisung".
+	 * Führt den Rumpf einer eigenen Anweisung aus. Wird von executeToken()
+	 * aufgerufen, wenn es auf den Namen einer eigenen Anweisung trifft. Beim
+	 * Aufruf steht curpos schon auf dem ersten Token des Rumpfes. Wenn die
+	 * Methode fertig ist, muss curpos auf "endeAnweisung" stehen. Danach setzt
+	 * executeToken() curpos zurück auf den Namen des Aufrufs.
 	 */
 	private static void anweisung() {
 		depth++; // Schachtelungstiefe um eins erhöhen und prüfen
@@ -208,18 +234,59 @@ public class Interpreter {
 			fehler("Maximale Rekursionstiefe erreicht!");
 		if (fail)
 			return;
-		while (!tokenliste[curpos].getWert().equals("endeAnweisung") && !fail) {
+		while (!istAktuell("endeAnweisung") && !fail) {
 			executeToken();
 		}
 		depth--; // Schachtelungstiefe zurücksetzen
 	}
 
+	// ===== Hilfsmethoden für dich (fertig) ===============================
+
 	/**
-	 * Durchläuft die Tokenliste ab curpos so lange, bis ein Token mit dem gesuchten
-	 * Wert gefunden ist. Treten dabei weitere Verschachtelungen auf (wenn bzw.
-	 * wiederhole), wird für sie das jeweils passende Ende übersprungen.
+	 * Schickt einen Befehl an den Roboter und wartet kurz.
 	 *
-	 * @param string1 - zu suchender Wert
+	 * An den Controller geht nur der WERT des Tokens, also das Wort selbst, z. B.
+	 * "Schritt". MyKaController.RBefehl heißt "führe das mitgeschickte Wort aus"
+	 * und ist für alle Befehle gleich.
+	 *
+	 * @param befehl ein Token vom Typ T_Move
+	 */
+	private static void befehlAusfuehren(Token befehl) {
+		controller.execute(MyKaController.RBefehl, new String[] { befehl.getWert() });
+		warten();
+	}
+
+	/**
+	 * Fragt den Roboter, ob eine Bedingung zutrifft.
+	 *
+	 * Das geht über denselben Aufruf wie bei einem Befehl, mit dem Wort der
+	 * Bedingung, z. B. "IstWand". Der Controller schreibt die Antwort über
+	 * setResult(...) in das Attribut result, bevor der Aufruf zurückkehrt. Diese
+	 * Methode gibt result zurück.
+	 *
+	 * @param bedingung ein Token vom Typ T_Cond
+	 * @return true, wenn die Bedingung zutrifft
+	 */
+	private static boolean bedingungPruefen(Token bedingung) {
+		controller.execute(MyKaController.RBefehl, new String[] { bedingung.getWert() });
+		debug("Bedingung " + bedingung.getWert() + " ist " + result);
+		return result;
+	}
+
+	/**
+	 * @param wert ein Wort, z. B. "endewiederhole"
+	 * @return true, wenn das Token an curpos genau dieses Wort ist
+	 */
+	private static boolean istAktuell(String wert) {
+		return tokenliste[curpos].getWert().equals(wert);
+	}
+
+	/**
+	 * Setzt curpos vorwärts, bis das Token an curpos den gesuchten Wert hat
+	 * (fertig). Verschachtelte Strukturen werden dabei übersprungen: Ein inneres
+	 * "endewiederhole" ist nicht das gesuchte.
+	 *
+	 * @param string1 - zu suchender Wert, z. B. "endewiederhole"
 	 */
 	private static void vorlaufPassendes(String string1) {
 		vorlaufPassendes(string1, null);
@@ -239,9 +306,9 @@ public class Interpreter {
 			fehler("Maximale Rekursionstiefe erreicht!");
 		if (fail)
 			return;
-		debug("vorlaufPassendes " + string1 + "," + oder);
+		debug("vorlaufPassendes ab curpos=" + curpos + " bis " + string1 + (oder != null ? " oder " + oder : ""));
 		// solange keiner der beiden Werte gefunden wurde
-		while (!tokenliste[curpos].getWert().equals(string1) && !tokenliste[curpos].getWert().equals(oder)) {
+		while (!istAktuell(string1) && !tokenliste[curpos].getWert().equals(oder)) {
 			curpos++; // zum nächsten Token springen
 			Token akt = tokenliste[curpos];
 			if (akt.getTyp() == Token.T_Cont) { // es könnte eine neue Verschachtelung sein
@@ -254,11 +321,11 @@ public class Interpreter {
 				}
 			}
 		}
-		debug("vorlauf bis Token (" + curpos + "): " + tokenliste[curpos]);
+		debug("vorlaufPassendes fertig: curpos=" + curpos + ": " + tokenliste[curpos].getWert());
 		depth--; // Schachtelungstiefe verringern
 	}
 
-	// ===== Ab hier ist alles fertig =======================================
+	// ===== Sonstiges (fertig) ============================================
 
 	/** Wartet nach einem Befehl kurz (waitms), damit man die Ausführung verfolgen kann. */
 	private static void warten() {
