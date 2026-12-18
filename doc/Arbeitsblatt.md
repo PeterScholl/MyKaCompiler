@@ -35,7 +35,7 @@ Jede Aufgabe hat denselben Aufbau:
 - **Gegeben:** Damit arbeitest du.
 - **Auftrag:** Nummerierte Schritte. Arbeite sie **der Reihe nach** ab.
 - **Fertig, wenn …:** So erkennst du, dass die Aufgabe erledigt ist.
-- **Tipps:** Wenn du nicht weiterkommst.
+- **Tipps:** Wenn du nicht weiterkommst. Lies sie, **bevor** du lange knobelst.
 - ★ **Zusatz:** freiwillig
 
 Aufgabe 1, 2 und 4 löst du **zuerst auf Papier**. Erst wenn die Skizze stimmt, schreibst du Code.
@@ -215,15 +215,15 @@ Start ▶( q0 )─┘
 
 **Ziel:** `Lexer.java` zerlegt Quelltext in eine Tokenliste und meldet Fehler.
 
-**Gegeben:** `Lexer.java` als Vorlage. Fertig sind die Listen der Schlüsselwörter, die Fehlercodes, die Hilfsmethoden `isZiffer`, `isAlpha` und `isTrenner`, `zeilenzaehlung(c)`, `getStatusText()` und die Methode `erzeugeToken(...)`, die einem fertig gelesenen Wort die richtige Token-Art zuordnet. Alles, was mit `// TODO 1` bis `// TODO 5` markiert ist, ergänzt du. Bei jedem TODO stehen Hinweise im Kommentar. Außerdem `List.java` (die Abiturklasse) und dein Automat aus Aufgabe 2.
+**Gegeben:** `Lexer.java` als Vorlage. Fertig sind die Listen der Schlüsselwörter, die Fehlercodes, die Hilfsmethoden `isZiffer`, `isAlpha` und `isTrenner`, `zeilenzaehlung(c)`, `getStatusText()` und die Methode `erzeugeToken(...)`, die einem fertig gelesenen Wort die richtige Token-Art zuordnet. Alles, was mit `// TODO 1` bis `// TODO 5` markiert ist, ergänzt du. Die Nummern passen zu den Schritten 2 bis 6 im Auftrag, bei jedem TODO stehen Hinweise im Kommentar. Außerdem `List.java` (die Abiturklasse) und dein Automat aus Aufgabe 2.
 
 **Auftrag:**
 1. **Statische Klasse.** Finde die Stelle, die verhindert, dass man `new Lexer()` schreiben kann. Warum steht bei jedem Attribut und jeder Methode `static`? Was meldet IntelliJ (rote Markierung, Meldung beim Daraufzeigen), wenn du es bei einem Attribut weglässt? Probiere es aus.
-2. **Zustand und Fehlersenke.** Lege das Attribut `zustand` an. Für jeden Zustand gibt es eine Konstante (z. B. `Z_Wort`), damit `zustand = Z_Wort` lesbarer ist als `zustand = 1`. Lege auch die Fehlersenke an.
-3. **Tokenliste.** In `lex()` entsteht eine `List<Token>`. Neue Token hängst du mit `append` an.
-4. **Zwischenspeicher.** Lege ein String-Attribut `terminalstring` an. Es sammelt die Buchstaben oder Ziffern des aktuellen Wortes. Nach jedem erzeugten Token musst du es **zurücksetzen**.
-5. **Zustandsübergänge.** Schreibe `lexstep(char c)` als `switch (zustand)`. Dein Automat aus Aufgabe 2 ist der Bauplan. Die Methode gibt `true` zurück, wenn jetzt ein Token entstehen soll.
-6. **Fehlermeldungen.** Bei einem unzulässigen Übergang setzt du den passenden Fehlercode (`status`) und wechselst in die Fehlersenke. Folgende Fälle brauchst du: Ziffer im Wort, Buchstabe in Zahl, unbekanntes Zeichen. (Ein unbekanntes Wort meldet die fertige Methode `erzeugeToken` selbst.) Den Text der Meldung samt Zeilennummer liefert `getStatusText()`. Gib ihn am Ende von `lex()` mit `System.err.println` auf der Konsole aus.
+2. **Zustand und Fehlersenke (TODO 1).** Lege das Attribut `zustand` an. Für jeden Zustand gibt es eine Konstante (z. B. `Z_Wort`), damit `zustand = Z_Wort` lesbarer ist als `zustand = 1`. Lege auch die Fehlersenke an.
+3. **Zwischenspeicher (TODO 2).** Lege ein String-Attribut `terminalstring` an. Es sammelt die Buchstaben oder Ziffern des aktuellen Wortes.
+4. **In die Fehlersenke wechseln (TODO 3).** Schreibe die Hilfsmethode `fehler(int code)`: Sie trägt den Fehlercode in `status` ein und setzt `zustand` auf die Fehlersenke.
+5. **Zustandsübergänge (TODO 4).** Schreibe `lexstep(char c)` als `switch (zustand)`. Dein Automat aus Aufgabe 2 ist der Bauplan. Die Methode gibt `true` zurück, wenn jetzt ein Token entstehen soll. Bei einem unzulässigen Übergang rufst du `fehler(...)` mit dem passenden Code auf: Ziffer im Wort, Buchstabe in Zahl, unbekanntes Zeichen. (Ein unbekanntes Wort meldet die fertige Methode `erzeugeToken` selbst.)
+6. **Hauptschleife (TODO 5).** In `lex()` entsteht eine `List<Token>`. Gehe den Text Zeichen für Zeichen durch und rufe für jedes `lexstep` auf. Ist ein Token fertig, erzeugst du es mit `erzeugeToken`, hängst es mit `append` an und setzt `terminalstring` **zurück**. Tritt ein Fehler auf, gibst du am Ende den Text von `getStatusText()` mit `System.err.println` auf der Konsole aus und lieferst `null`.
 
 **Fertig, wenn:** alle Fälle in dieser Tabelle stimmen. Teste in der Oberfläche über **Compiler → Lexer aufrufen** und lies die Statuszeile ab.
 
@@ -244,6 +244,7 @@ Start ▶( q0 )─┘
 - Das letzte Token entsteht erst, wenn ein Trennzeichen folgt (siehe Denkfrage in Aufgabe 2). Wie bringst du das in `lex()` unter?
 - Die Zeilenzählung steckt in der fertigen Methode `zeilenzaehlung(c)`. Rufe sie in `lex()` für jedes Zeichen auf, aber **erst nach** dem Erzeugen des Tokens. Sonst stimmt die Zeilennummer in den Meldungen nicht.
 - Stelle in `Lexer.java` `debug = true`, dann startet `main` Testausgaben statt der Oberfläche.
+- **Debugger von IntelliJ:** Klicke links neben eine Zeilennummer, es erscheint ein roter Punkt (Haltepunkt). Starte dann über das grüne Dreieck mit **Debug** statt Run. Das Programm hält an dieser Zeile an. Fährst du mit der Maus über eine Variable oder ein Attribut (z. B. `zustand`), siehst du den aktuellen Wert. Mit **F8** gehst du eine Zeile weiter.
 
 ★ **Zusatz 1:** Speichere in jedem Token die **Zeile** und die **Spalte**, in der das Wort **beginnt**. Prüfe mit dem Text `Schritt`, Zeilenwechsel, zwei Leerzeichen, `Schritt`: Das zweite Token muss in Zeile 2, Spalte 3 stehen.
 
@@ -311,15 +312,14 @@ Programm → ε | Element Programm | Definition Programm
 
 **Ziel:** `Parser.java` prüft, ob eine Tokenfolge den Regeln der Sprache entspricht, und meldet verständliche Fehler.
 
-**Gegeben:** `Parser.java` als Vorlage mit den fertigen Methoden `getFehlerText()` und `ist(Token, String)` (prüft, ob ein Token ein bestimmtes Steuerwort ist). Was mit `// TODO 1` bis `// TODO 3` markiert ist, ergänzt du. Dazu `Stack.java` (Methoden `push`, `pop`, `top`, `isEmpty`) und dein Kellerautomat aus Aufgabe 4.
+**Gegeben:** `Parser.java` als Vorlage mit den fertigen Methoden `getFehlerText()` und `ist(Token, String)` (prüft, ob ein Token ein bestimmtes Steuerwort ist). Was mit `// TODO 1` bis `// TODO 5` markiert ist, ergänzt du. Die Nummern passen zu den Schritten 1 bis 5 im Auftrag. Dazu `Stack.java` (Methoden `push`, `pop`, `top`, `isEmpty`) und dein Kellerautomat aus Aufgabe 4.
 
 **Auftrag:**
-1. Lege Konstanten für **deine** Zustände an (wie beim Lexer, z. B. `Z_Block`).
-2. Lege einen `Stack<Character>` an und lege zuerst das Zeichen für den leeren Keller darauf.
-3. Gehe in einer Schleife das `Token[]` durch. In jedem Schritt entscheidet ein `switch (zustand)`, was mit dem aktuellen Token passiert. Innerhalb eines Falls prüfst du Token und `keller.top()`.
-4. Landet der Automat in der Fehlersenke, **hörst du auf** und setzt `fehlertext` auf eine Meldung. Nenne die Art des Fehlers **und das Token** (Typ, Wert, Zeile).
-5. **Prüfe am Ende**, ob die Eingabe zu Ende ist, der Zustand normal ist **und** der Keller nur noch den Bodenzeichen enthält. Sonst fehlt irgendwo ein Endwort.
-6. Bei Erfolg muss der Text **genau** `Success!!` lauten und `parse` den Wert `true` liefern.
+1. **Zustände (TODO 1).** Lege Konstanten für **deine** Zustände an (wie beim Lexer, z. B. `Z_Block`), auch für die Fehlersenke.
+2. **Fehler melden (TODO 2).** Schreibe die Hilfsmethode `fehler(String text, Token t)`. Sie setzt `fehlertext` auf eine Meldung mit der Art des Fehlers **und dem Token** (Typ, Wert, Zeile) und gibt die Fehlersenke als neuen Zustand zurück.
+3. **Keller und Startzustand (TODO 3).** Lege einen `Stack<Character>` an, lege zuerst das Zeichen für den leeren Keller darauf und setze den Startzustand.
+4. **Token durchgehen (TODO 4).** Gehe in einer Schleife das `Token[]` durch. In jedem Schritt entscheidet ein `switch (zustand)`, was mit dem aktuellen Token passiert. Innerhalb eines Falls prüfst du Token und `keller.top()`. Ist ein Token nicht erlaubt, wechselst du mit `fehler(...)` in die Fehlersenke und **hörst auf**.
+5. **Am Ende prüfen (TODO 5).** Akzeptiert wird nur, wenn der Zustand normal ist **und** der Keller nur noch das Bodenzeichen enthält. Sonst fehlt irgendwo ein Endwort. Bei Erfolg liefert `parse` den Wert `true`, und `fehlertext` lautet **genau** `Success!!` (das ist in der Vorlage schon so eingestellt).
 
 > **Wichtig:** Die Oberfläche prüft den **Text** `Success!!`, nicht den Rückgabewert. Schreibst du etwas anderes hinein, bleibt „Ausführen" gesperrt.
 
@@ -347,6 +347,7 @@ Programm → ε | Element Programm | Definition Programm
 **Tipps:**
 - Erst nur Befehle und Schleifen programmieren und testen, dann `wenn`, dann `Anweisung`.
 - Teste die Fehlerfälle genauso gründlich wie die gültigen Programme.
+- Mit dem Debugger von IntelliJ (siehe Tipps in Aufgabe 3) kannst du dir nach jedem Token `zustand` und `keller` ansehen.
 
 ---
 
@@ -421,7 +422,7 @@ Damit du diese Zeile nicht selbst schreiben musst, gibt es drei fertige Hilfsmet
 **Auftrag:** Arbeite die Schritte der Reihe nach ab. Setze vor **jedem** Test die Welt zurück (**Einstellungen → Welt zurücksetzen**). Der Roboter steht dann in einer Ecke und schaut auf eine freie Strecke von 9 Feldern bis zur Wand. Gestartet wird mit **Compiler → Ausführen**.
 
 1. **Ausprobieren, noch ohne Code.** Führe `Schritt Schritt LinksDrehen` aus. Das funktioniert schon, weil `execute` und `executeToken` fertig sind. Führe dann `wiederhole 3 mal Schritt endewiederhole` aus. Die Ausführung bricht mit „Ausführen einer nicht ausführbaren Kontrollstruktur“ ab (Ausgabe in der Konsole). Erkläre mit der Spielregel, auf welchem Token `curpos` dabei steht und warum. Tipp: `loop()` ist noch leer.
-2. **Papier.** Nummeriere die Token von `Schritt wiederhole 2 mal LinksDrehen endewiederhole Schritt` und fülle eine Tabelle wie im Beispiel aus: Wer arbeitet, welchen Wert hat `curpos`, was passiert?
+2. **Papier.** Nummeriere die Token von `Schritt wiederhole 2 mal LinksDrehen endewiederhole Schritt` und fülle eine Tabelle wie im Beispiel aus: Wer arbeitet, welchen Wert hat `curpos`, was passiert? Später kannst du deine Tabelle mit der debug-Ausgabe vergleichen (siehe Tipps).
 3. **`wiederhole n mal` (TODO 1).** Teste mit `wiederhole 3 mal Schritt endewiederhole`, mit dem Sonderfall `wiederhole 0 mal Schritt endewiederhole LinksDrehen` und verschachtelt mit `wiederhole 2 mal wiederhole 2 mal Schritt endewiederhole LinksDrehen endewiederhole`.
 4. **`wiederhole solange` (TODO 2).** Die Bedingung muss **vor jedem Durchlauf** neu abgefragt werden. Teste mit `wiederhole solange NichtIstWand Schritt endewiederhole`.
 5. **`wenn … dann … sonst` (TODO 3).** Den Teil, der nicht ausgeführt wird, überspringst du mit `vorlaufPassendes`. Teste beide Fälle, also mit und ohne `sonst`.
@@ -444,7 +445,8 @@ Damit du diese Zeile nicht selbst schreiben musst, gibt es drei fertige Hilfsmet
 **Tipps:**
 - Läuft der Roboter endlos oder überspringt Befehle, prüfe zuerst, wo `curpos` am Ende deiner Methode steht. Es muss das Endwort sein, nicht das Token dahinter.
 - Vergiss `&& !fail` in deinen Schleifen nicht. Sonst lässt sich eine Endlosschleife nicht mit **Hilfe → Ausführung Anhalten** abbrechen.
-- Findest du den Fehler nicht, setze in `Interpreter.java` `debug = true` und lies die Ausgaben in der Konsole.
+- Setze in `Interpreter.java` `debug = true`. Dann steht in der Konsole für jedes ausgeführte Token `curpos` und das Wort, z. B. `I:curpos=3 Tiefe=1: Schritt`, außerdem jede Bedingung mit ihrem Ergebnis. So siehst du, wo dein Programm anders läuft als deine Tabelle aus Schritt 2.
+- Alternative: der Debugger von IntelliJ (siehe Tipps in Aufgabe 3). Setze einen Haltepunkt in deine Methode, z. B. in `loop`, und beobachte `curpos`, während du mit **F8** Zeile für Zeile weitergehst.
 
 ---
 

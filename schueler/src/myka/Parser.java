@@ -6,7 +6,9 @@ package myka;
  * Kellerautomat (Zustand + Keller) aufgebaut; die Zustandsübergänge werden mit
  * switch-case umgesetzt.
  *
- * Alles, was mit "TODO" markiert ist, ergänzt du. Der Rest ist fertig.
+ * Alles, was mit "TODO" markiert ist, ergänzt du. Die TODOs sind in derselben
+ * Reihenfolge nummeriert wie die Schritte in Aufgabe 5 des Arbeitsblatts.
+ * Der Rest ist fertig.
  *
  * Diese Klasse ist statisch: Es wird nie ein Parser-Objekt erzeugt.
  */
@@ -22,6 +24,13 @@ public class Parser {
 	private Parser() { // es wird kein Parser-Objekt erzeugt - statische Klasse
 	}
 
+	// TODO 2 - Fehler melden (Aufgabe 5.2)
+	//   Schreibe eine kleine Hilfsmethode
+	//      private static int fehler(String text, Token t)
+	//   Sie setzt fehlertext auf eine Meldung, die die Art des Fehlers UND das Token nennt
+	//   (z. B.  text + ": " + t ), und gibt den Zustand der Fehlersenke zurück.
+	//   In TODO 4 kannst du dann kurz schreiben:  zustand = fehler("wenn ohne Bedingung", t);
+
 	/**
 	 * Prüft die Tokenfolge.
 	 *
@@ -35,28 +44,28 @@ public class Parser {
 		if (tokens == null) {
 			return true;
 		}
-		// TODO 2 - der Kellerautomat (Aufgabe 5.2 bis 5.6)
-		//   a) Lege einen Keller an:  Stack<Character> keller = new Stack<Character>();
-		//      und lege zuerst das Zeichen für den leeren Keller darauf.
-		//   b) Lege eine Variable für den aktuellen Zustand an (Startzustand: normaler Zustand).
-		//   c) Gehe in einer Schleife alle Token durch (solange der Zustand nicht die Fehlersenke ist).
-		//      Ein  switch (zustand)  entscheidet, was mit dem aktuellen Token geschieht.
-		//      Innerhalb eines Falls prüfst du die Art des Tokens (t.getTyp(), t.getWert())
-		//      und, wo nötig, das oberste Kellerzeichen (keller.top()).
-		//   d) Gerät der Automat in die Fehlersenke: setze fehlertext auf eine Meldung, die die
-		//      Art des Fehlers UND das Token nennt, und gib false zurück.
-		//   e) Sind alle Token gelesen, prüfe, ob der Automat akzeptieren darf:
-		//      normaler Zustand UND nur der Kellerboden im Keller. Sonst fehlt irgendwo ein
-		//      Endwort. Auch dafür gibt es eine passende Fehlermeldung.
+		// TODO 3 - Keller und Startzustand (Aufgabe 5.3)
+		//   Lege einen Keller an:  Stack<Character> keller = new Stack<Character>();
+		//   und lege zuerst das Zeichen für den leeren Keller (Kellerboden) darauf.
+		//   Lege eine Variable  int zustand  an und setze sie auf deinen Startzustand.
+
+		// TODO 4 - die Token durchgehen (Aufgabe 5.4)
+		//   Gehe in einer Schleife alle Token durch, solange der Zustand nicht die Fehlersenke ist.
+		//   Ein  switch (zustand)  entscheidet, was mit dem aktuellen Token  t  geschieht.
+		//   Innerhalb eines Falls prüfst du die Art des Tokens (t.getTyp(), ist(t, "wiederhole"))
+		//   und, wo nötig, das oberste Kellerzeichen (keller.top()).
+		//   Ist ein Token an dieser Stelle nicht erlaubt:  zustand = fehler("...", t);
 		//   Tipp: Programmiere erst Befehle und Schleifen, teste, dann wenn, dann Anweisung.
+
+		// TODO 5 - am Ende prüfen (Aufgabe 5.5)
+		//   - Steht der Automat in der Fehlersenke: false zurückgeben (fehlertext ist schon gesetzt).
+		//   - Sonst darf er nur akzeptieren, wenn er im normalen Zustand ist UND nur noch der
+		//     Kellerboden im Keller liegt. Fehlt irgendwo ein Endwort: passende Meldung in
+		//     fehlertext schreiben und false zurückgeben.
+		//   - Sonst true zurückgeben. fehlertext steht dann noch auf "Success!!" (siehe oben).
 		fehlertext = "Der Parser ist noch nicht implementiert (TODO in Parser.java)";
 		return false; // TODO: ersetzen
 	}
-
-	// TODO 3 - Fehler melden (Aufgabe 5.4)
-	//   Optional: Eine kleine Hilfsmethode, die den fehlertext setzt und den Zustand der
-	//   Fehlersenke zurückgibt, spart Schreibarbeit, z. B.
-	//      private static int fehler(String text, Token t)
 
 	/** Fertig: Ist t ein Steuerwort mit genau diesem Wert? */
 	private static boolean ist(Token t, String wert) {

@@ -113,7 +113,7 @@ public class Interpreter {
 		if (fail)
 			return; // Wenn Fehlerzustand - keine weitere Ausführung
 		Token akt = tokenliste[curpos]; // aktuelles Token in Zwischenspeicher
-		debug("ExecToken (Tiefe:" + depth + "): " + akt); // für debug-Ausgaben
+		debug("curpos=" + curpos + " Tiefe=" + depth + ": " + akt.getWert()); // für debug-Ausgaben
 		if (akt.getTyp() == Token.T_Move) { // ein Befehl für den Roboter
 			befehlAusfuehren(akt);
 		} else if (akt.getTyp() == Token.T_Bez) { // Aufruf einer eigenen Anweisung
@@ -302,7 +302,7 @@ public class Interpreter {
 			fehler("Maximale Rekursionstiefe erreicht!");
 		if (fail)
 			return;
-		debug("vorlaufPassendes " + string1 + "," + oder);
+		debug("vorlaufPassendes ab curpos=" + curpos + " bis " + string1 + (oder != null ? " oder " + oder : ""));
 		// solange keiner der beiden Werte gefunden wurde
 		while (!istAktuell(string1) && !tokenliste[curpos].getWert().equals(oder)) {
 			curpos++; // zum nächsten Token springen
@@ -317,7 +317,7 @@ public class Interpreter {
 				}
 			}
 		}
-		debug("vorlauf bis Token (" + curpos + "): " + tokenliste[curpos]);
+		debug("vorlaufPassendes fertig: curpos=" + curpos + ": " + tokenliste[curpos].getWert());
 		depth--; // Schachtelungstiefe verringern
 	}
 

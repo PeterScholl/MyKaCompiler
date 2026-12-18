@@ -5,7 +5,9 @@ package myka;
  * Er liest den Quelltext Zeichen für Zeichen (als endlicher Automat) und
  * erzeugt daraus eine Liste von Token.
  *
- * Alles, was mit "TODO" markiert ist, ergänzt du. Der Rest ist fertig.
+ * Alles, was mit "TODO" markiert ist, ergänzt du. Die TODOs sind in derselben
+ * Reihenfolge nummeriert wie die Schritte in Aufgabe 3 des Arbeitsblatts.
+ * Der Rest ist fertig.
  *
  * Diese Klasse ist statisch: Es wird nie ein Lexer-Objekt erzeugt.
  */
@@ -69,57 +71,6 @@ public class Lexer {
 			}
 		} else {
 			MyKaController.main(args); // startet die Oberfläche
-		}
-	}
-
-	/**
-	 * Zerlegt den Quelltext in eine Liste von Token.
-	 *
-	 * @param text der Quelltext
-	 * @return die Tokenliste oder null, wenn ein Fehler aufgetreten ist (dann
-	 *         steht der Fehler in status und getStatusText() beschreibt ihn)
-	 */
-	public static List<Token> lex(String text) {
-		// --- Startwerte (fertig) ---
-		status = STAT_GOOD;
-		aktzeile = 1;
-		pos = 0;
-		zeilenpos = 0;
-		nextTokenBez = false;
-		bezeichner = new List<String>();
-
-		List<Token> tokenliste = new List<Token>();
-		zustand = Z_Trenner;
-		terminalstring = "";
-		text += " "; // Trennzeichen anhängen, damit auch das letzte Token fertig wird
-		while (status == STAT_GOOD && pos < text.length()) {
-			char c = text.charAt(pos++);
-			if (lexstep(c)) { // ein Token muss gebildet werden
-				Token t = erzeugeToken(terminalstring);
-				if (t != null) {
-					t.setZeile(startZeile);
-					t.setPos(startSpalte);
-					tokenliste.append(t);
-				}
-				terminalstring = ""; // Zwischenspeicher zurücksetzen
-			}
-			zeilenzaehlung(c);
-		}
-		if (status != STAT_GOOD) {
-			System.err.println(getStatusText());
-			return null;
-		}
-		return tokenliste;
-	}
-
-	/**
-	 * Zählt Zeilenwechsel (fertig). Rufe diese Methode in lex() für jedes Zeichen
-	 * auf, nachdem es verarbeitet wurde.
-	 */
-	private static void zeilenzaehlung(char c) {
-		if (c == '\n') {
-			aktzeile++;
-			zeilenpos = pos; // pos zeigt schon hinter das '\n': hier beginnt die nächste Zeile
 		}
 	}
 
@@ -191,6 +142,57 @@ public class Lexer {
 			zustand = Z_Sink;
 		}
 		return false;
+	}
+
+	/**
+	 * Zerlegt den Quelltext in eine Liste von Token.
+	 *
+	 * @param text der Quelltext
+	 * @return die Tokenliste oder null, wenn ein Fehler aufgetreten ist (dann
+	 *         steht der Fehler in status und getStatusText() beschreibt ihn)
+	 */
+	public static List<Token> lex(String text) {
+		// --- Startwerte (fertig) ---
+		status = STAT_GOOD;
+		aktzeile = 1;
+		pos = 0;
+		zeilenpos = 0;
+		nextTokenBez = false;
+		bezeichner = new List<String>();
+
+		List<Token> tokenliste = new List<Token>();
+		zustand = Z_Trenner;
+		terminalstring = "";
+		text += " "; // Trennzeichen anhängen, damit auch das letzte Token fertig wird
+		while (status == STAT_GOOD && pos < text.length()) {
+			char c = text.charAt(pos++);
+			if (lexstep(c)) { // ein Token muss gebildet werden
+				Token t = erzeugeToken(terminalstring);
+				if (t != null) {
+					t.setZeile(startZeile);
+					t.setPos(startSpalte);
+					tokenliste.append(t);
+				}
+				terminalstring = ""; // Zwischenspeicher zurücksetzen
+			}
+			zeilenzaehlung(c);
+		}
+		if (status != STAT_GOOD) {
+			System.err.println(getStatusText());
+			return null;
+		}
+		return tokenliste;
+	}
+
+	/**
+	 * Zählt Zeilenwechsel (fertig). Rufe diese Methode in lex() für jedes Zeichen
+	 * auf, nachdem es verarbeitet wurde.
+	 */
+	private static void zeilenzaehlung(char c) {
+		if (c == '\n') {
+			aktzeile++;
+			zeilenpos = pos; // pos zeigt schon hinter das '\n': hier beginnt die nächste Zeile
+		}
 	}
 
 	/**
