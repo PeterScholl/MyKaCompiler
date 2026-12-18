@@ -18,9 +18,10 @@ MyKaCompiler/
   release/myka.jar             ← fertiges Programm (Java 21+)
   release/myka-java8.jar       ← fertiges Programm (ab Java 8)
   myKaFiles/                   ← weitere Beispielprogramme und Welten
+  scripts/                     ← create_schuelerversion.sh (Linux/macOS) und .bat (Windows)
 ```
 
-**Startpaket:** SchülerInnen erhalten den Ordner `schueler/` (auf GitHub über „Code → Download ZIP“ oder per `git clone`) und das Arbeitsblatt.
+**Startpaket:** SchülerInnen erhalten den Ordner `schueler/` und das Arbeitsblatt. Am einfachsten geht das über eine ZIP-Datei: `scripts/create_schuelerversion.sh` (Linux/macOS) bzw. `scripts\create_schuelerversion.bat` (Windows, per Doppelklick) erzeugt `release/MyKa_Schueler.zip` mit dem Ordner `MyKa/`, der Vorlagen, Bilder, `schachbrett2.txt` und `Arbeitsblatt.md` enthält. Die ZIP-Datei wird nicht versioniert, sondern bei Bedarf neu erzeugt.
 
 **Arbeitsblatt drucken:** Es liegt als Markdown vor und lässt sich z. B. mit IntelliJ, Typora oder Pandoc in ein PDF umwandeln.
 
@@ -164,14 +165,25 @@ Definition  → Anweisung Bezeichner Block endeAnweisung
 
 ### Aufgabe 6 – Interpreter
 
-**Erwartet:** Die Methoden der Vorlage anhand ihrer Kommentare implementieren: `execute`, `executeToken`, `bed`, `loop`, `anweisung` und `vorlaufPassendes`.
+**Vorgegeben:** `execute`, `executeToken` und `vorlaufPassendes` sind fertig, außerdem drei Hilfsmethoden:
+- `befehlAusfuehren(token)` schickt einen Befehl an den Roboter.
+- `bedingungPruefen(token)` fragt eine Bedingung ab und liefert die Antwort als `boolean`. Den Umweg über `controller.execute(MyKaController.RBefehl, …)` und das Attribut `result` müssen SchülerInnen also nicht selbst erschließen. Das Arbeitsblatt erklärt ihn trotzdem: An den Controller geht nur das Wort des Tokens (`getWert()`), und `RBefehl` ist für alle Befehle und Bedingungen dieselbe Konstante.
+- `istAktuell(wort)` prüft, ob `curpos` auf einem bestimmten Wort steht.
 
-**Zentrale Spielregel (Invariante):** Jede dieser Methoden lässt `curpos` auf dem **letzten Token der Struktur** stehen, also auf `endewenn`, `endewiederhole`, `endeAnweisung` bzw. auf dem Befehl selbst. Erst `executeToken` erhöht danach um 1. Hier liegt die häufigste Fehlerquelle: Eine Verletzung führt zu Endlosschleifen oder übersprungenen Befehlen.
+Programme, die nur aus Befehlen bestehen, laufen damit sofort. Das ist Schritt 1 des Auftrags.
 
-- **Sprungmarken:** `HashMap<String,Integer>` vom Bezeichner auf den Index des ersten Tokens nach dem Namen in der Definition. Beim Aufruf die Position merken, springen, `anweisung()` ausführen und zurückspringen.
-- **`vorlaufPassendes`:** überspringt Token bis zum passenden Endwort und beachtet dabei verschachtelte `wenn`/`wiederhole`. Das erste Token wird nicht darauf geprüft, ob es eine Struktur öffnet. Der Aufruf muss deshalb auf einem Token starten, das keine öffnet (Bedingung, `mal`, Bezeichner).
-- **Sonderfall `wiederhole 0 mal`:** Der Schleifenrumpf muss übersprungen werden, sonst landet der Interpreter auf `mal` oder im Rumpf.
-- `depth`/`MAX_REK_DEPTH` fängt endlos rekursive Anweisungen ab (`Anweisung A A endeAnweisung A`).
+**Erwartet:** vier TODOs, in Datei und Arbeitsblatt in derselben Reihenfolge:
+1. `loop`: `wiederhole n mal`, einschließlich `wiederhole 0 mal`
+2. `loop`: `wiederhole solange`
+3. `bed`: `wenn … dann … [sonst …] endewenn`
+4. `anweisung`: Rumpf einer eigenen Anweisung ausführen. Das ist nur eine Schleife, denn Definition, Sprung und Rücksprung erledigt `executeToken`.
+
+**Zentrale Spielregel (Invariante):** `loop`, `bed` und `anweisung` lassen `curpos` auf dem **letzten Token der Struktur** stehen, also auf `endewiederhole`, `endewenn` bzw. `endeAnweisung`. Über das Endwort springt danach das abschließende `curpos++` genau des `executeToken`-Aufrufs, der auf `wiederhole` bzw. `wenn` getroffen ist und die Struktur gestartet hat. Dieser Aufruf läuft erst weiter, wenn `loop` bzw. `bed` zurückkehrt. Bei eigenen Anweisungen setzt `executeToken` `curpos` nach `anweisung()` zurück auf den Namen des Aufrufs, und das `curpos++` springt über den Namen. Das Ende eines Blocks wird nicht in `executeToken` erkannt, sondern in der Schleife der aufrufenden Methode (`while (!istAktuell("endewiederhole") && !fail)`). Ein Endwort wird deshalb nie an `executeToken` übergeben. Das Arbeitsblatt spielt diese Regel an einem Beispiel Zeile für Zeile durch. Eine Verletzung der Regel ist die häufigste Fehlerquelle und führt zu Endlosschleifen oder übersprungenen Befehlen.
+
+- **Denkfrage in Schritt 1:** Ohne TODO 1 bricht `wiederhole 3 mal Schritt endewiederhole` mit „Ausführen einer nicht ausführbaren Kontrollstruktur“ ab. Das leere `loop()` lässt `curpos` auf der `3` stehen, `executeToken` zählt weiter auf `mal`, und `mal` ist kein ausführbares Token.
+- **Sonderfall `wiederhole 0 mal`:** `curpos` muss trotzdem auf `endewiederhole` landen (Musterlösung: `curpos = pos + 1; vorlaufPassendes("endewiederhole");`).
+- **`vorlaufPassendes`:** Das erste Token wird nicht darauf geprüft, ob es eine Struktur öffnet. Der Aufruf muss deshalb auf einem Token starten, das keine öffnet (Bedingung, `mal`).
+- `depth`/`MAX_REK_DEPTH` fängt endlos rekursive Anweisungen ab (`Anweisung A A endeAnweisung A`). Die Zeilen dafür stehen in der Vorlage schon in jeder Methode.
 
 ---
 
@@ -183,9 +195,9 @@ Die Vorlagen entsprechen der Musterlösung in `src/`. Ersetzt sind nur die marki
 |---|---|---|
 | `Lexer.java` | `private Lexer()`, `main` (bei `debug = true` Testausgaben, sonst Oberfläche), Fehlercodes, Schlüsselwortlisten, Hilfsattribute, **`erzeugeToken`** (Typzuordnung, Bezeichner, zu große Zahlen), **`zeilenzaehlung`**, `isZiffer`/`isAlpha` (mit `ö`)/`isTrenner`, `debug`, `getStatusText`, `getStatus` | **1** Zustände + `zustand` · **2** `terminalstring` (★ `startZeile`/`startSpalte`) · **3** `lex()` (Hauptschleife, Leerzeichen anhängen, Token anhängen, Fehlerausgabe) · **4** Hilfsmethode `fehler(int)` · **5** `lexstep()` (der `switch`) |
 | `Parser.java` | `parse`-Rahmen mit `fehlertext = "Success!!"` und Behandlung von `tokens == null`, `ist(Token, String)`, `getFehlerText`, `debug` | **1** Zustände (die aus Aufgabe 4) · **2** Rumpf von `parse` (Keller, `switch`, Endprüfung) · **3** Hilfsmethode für Fehlermeldungen |
-| `Interpreter.java` | alle Attribute, Klassenkommentar mit Roboter-Aufruf und Spielregel für `curpos`, `warten()`, `vorlaufPassendes(String)`, `getFail`, `setResult`, `fehler`, `stop`, `setWaitTime`/`getWaitTime`, `debug` | **1** `execute` · **2** `executeToken` · **3** `bed` · **4** `loop` · **5** `anweisung` · **6** `vorlaufPassendes(String, String)` |
+| `Interpreter.java` | alle Attribute (einzeln kommentiert), Klassenkommentar mit der Spielregel für `curpos`, **`execute`**, **`executeToken`**, **`vorlaufPassendes`**, die Hilfsmethoden `befehlAusfuehren`, `bedingungPruefen` und `istAktuell`, `warten`, `getFail`, `setResult`, `fehler`, `stop`, `setWaitTime`/`getWaitTime`, `debug`; in `loop`, `bed` und `anweisung` die Zeilen zur Schachtelungstiefe | **1** `loop`: n mal · **2** `loop`: solange · **3** `bed` · **4** `anweisung` |
 
-- Auch ohne ausgefüllte TODOs startet die Oberfläche. Der Lexer liefert dann `null`, der Parser meldet „noch nicht implementiert“, und der Interpreter tut nichts.
+- Auch ohne ausgefüllte TODOs startet die Oberfläche. Der Lexer liefert dann `null`, der Parser meldet „noch nicht implementiert“. Im Interpreter laufen Programme aus reinen Befehlen bereits, Schleifen und Verzweigungen brechen dagegen mit einer Fehlermeldung ab.
 - Bewusst **nicht** vorgegeben ist das Anhängen eines Leerzeichens an den Text, denn das ist die Denkfrage aus Aufgabe 2.
 
 ---

@@ -16,6 +16,7 @@ Weitere Anregungen stammen aus dem Projekt [robot-karol-web](https://github.com/
 | `doc/` | Unterrichtsmaterial: `Arbeitsblatt.md` (Aufgaben für SchülerInnen), `Lehrerhandreichung.md` (Erwartungshorizont, Prüffälle) und das alte Arbeitsblatt (`.odt`/`.pdf`) |
 | `release/` | fertige Jar-Dateien zum Ausprobieren |
 | `myKaFiles/` | weitere Beispielprogramme (Datei → Datei öffnen) und Welten (Datei → Welt öffnen) |
+| `scripts/` | `create_schuelerversion.sh` (Linux/macOS) bzw. `.bat` (Windows): packt `schueler/` und das Arbeitsblatt nach `release/MyKa_Schueler.zip` zum Austeilen |
 
 **Für Lehrkräfte:** SchülerInnen bekommen nur den Ordner `schueler/` und das Arbeitsblatt. Wie das Projekt in IntelliJ eingerichtet wird, steht in Aufgabe 0 des Arbeitsblatts.
 
